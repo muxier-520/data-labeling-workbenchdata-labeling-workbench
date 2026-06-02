@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "base_url": "http://127.0.0.1:11434/v1",
+  "api_key": "",
+  "model": "qwen2.5:7b",
+  "provider": "ollama",
+  "protocol": "openai",
+  "system_prompt": "你是数据标注工作台的预标注助手。你只做客观、可复核的标注建议，必须输出合法 JSON，不要输出 Markdown。",
+  "timeout": 90,
+  "temperature": 0.1,
+  "max_tokens": 1600
+}

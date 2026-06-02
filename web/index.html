@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>数据标注多任务工作台</title>
+    <link rel="stylesheet" href="/assets/app.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">本地标注工具</p>
+        <h1>数据标注多任务工作台</h1>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-dot" id="serverStatus">连接中</span>
+        <button class="icon-button" id="refreshLabels" title="刷新标签" aria-label="刷新标签">↻</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="workspace">
+        <nav class="tabs" aria-label="任务模式">
+          <button class="tab active" data-tab="text">文本</button>
+          <button class="tab" data-tab="csv">CSV</button>
+          <button class="tab" data-tab="crawl">网页</button>
+          <button class="tab" data-tab="audit">回复质检</button>
+          <button class="tab" data-tab="judgement">Judgement复核</button>
+          <button class="tab" data-tab="dimensions">指令维度</button>
+          <button class="tab" data-tab="translation">中译英语法</button>
+          <button class="tab" data-tab="image">图片识别</button>
+          <button class="tab" data-tab="automation">自动化</button>
+        </nav>
+
+        <section class="tab-panel active" id="panel-text">
+          <div class="field">
+            <label for="textInput">待分析文本</label>
+            <textarea id="textInput" rows="11">请问这个质谱检测报告一般需要多久可以出来？
+客户反馈样本破损，怀疑运输过程保存不当。
+系统上传文件失败，页面一直提示报错。</textarea>
+          </div>
+          <div class="action-row">
+            <button class="primary" id="runText">▶ 分析文本</button>
+            <button id="clearText">清空</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-csv">
+          <div class="grid-two">
+            <div class="field">
+              <label for="csvFile">CSV 文件</label>
+              <input id="csvFile" type="file" accept=".csv,text/csv">
+            </div>
+            <div class="field">
+              <label for="textColumn">文本列</label>
+              <select id="textColumn">
+                <option value="text">text</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-two compact-grid">
+            <div class="field">
+              <label for="csvTaskType">批量任务</label>
+              <select id="csvTaskType">
+                <option value="auto">自动识别</option>
+                <option value="semantic_text">普通文本语义分析</option>
+                <option value="response_audit">回复质检</option>
+                <option value="judgement_review">Judgement复核</option>
+                <option value="instruction_dimensions">指令维度评价</option>
+                <option value="translation_grammar">中译英语法判定</option>
+              </select>
+            </div>
+            <div class="field inline-control">
+              <label class="toggle-row"><input id="useLocalApiCsv" type="checkbox"> 批量使用模型 API</label>
+            </div>
+          </div>
+          <div class="csv-preview" id="csvPreview">未选择文件</div>
+          <div class="action-row">
+            <button class="primary" id="runCsv">▶ 分析 CSV</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-crawl">
+          <div class="field">
+            <label for="urlInput">URL 列表</label>
+            <textarea id="urlInput" rows="6">https://example.com</textarea>
+          </div>
+          <div class="control-grid">
+            <label>
+              最多页面
+              <input id="maxPages" type="number" min="1" max="30" value="1">
+            </label>
+            <label>
+              等待秒数
+              <input id="waitSeconds" type="number" min="0" max="15" step="0.5" value="1">
+            </label>
+            <label>
+              间隔秒数
+              <input id="delaySeconds" type="number" min="0" max="10" step="0.5" value="0">
+            </label>
+            <label>
+              浏览器
+              <select id="browserChannel">
+                <option value="auto">auto</option>
+                <option value="msedge">msedge</option>
+                <option value="chrome">chrome</option>
+              </select>
+            </label>
+          </div>
+          <div class="checks">
+            <label><input id="followLinks" type="checkbox"> 跟随同域链接</label>
+            <label><input id="allowCrossDomain" type="checkbox"> 允许跨域</label>
+            <label><input id="headful" type="checkbox"> 可见浏览器</label>
+          </div>
+          <div class="checks" style="margin-top:8px; border-top: 1px solid var(--line); padding-top:10px;">
+            <label><input id="doScreenshot" type="checkbox"> 截图 + AI 视觉分析</label>
+            <label><input id="autoScroll" type="checkbox"> 自动滚动</label>
+          </div>
+          <div class="grid-two compact-grid" id="autoScrollOptions" style="display:none;">
+            <div class="field">
+              <label for="scrollTimes">滚动次数</label>
+              <input id="scrollTimes" type="number" min="1" max="20" value="3">
+            </div>
+            <div class="field">
+              <label for="scrollWait">每次等待(秒)</label>
+              <input id="scrollWait" type="number" min="0" max="10" step="0.5" value="1">
+            </div>
+          </div>
+          <div class="grid-two compact-grid">
+            <div class="field">
+              <label for="clickSelectors">点击展开 (CSS选择器，逗号分隔)</label>
+              <input id="clickSelectors" type="text" placeholder="如 .expand-btn, .show-more">
+            </div>
+            <div class="field">
+              <label for="waitSelector">等待元素出现 (CSS选择器)</label>
+              <input id="waitSelector" type="text" placeholder="如 #content-loaded">
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label for="waitUntil">导航等待策略</label>
+            <select id="waitUntil">
+              <option value="domcontentloaded">domcontentloaded (推荐)</option>
+              <option value="networkidle">networkidle (等待网络空闲)</option>
+              <option value="load">load (完全加载)</option>
+            </select>
+          </div>
+          <div class="action-row">
+            <button class="primary" id="runCrawl">▶ 抓取并分析</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-audit">
+          <div class="field">
+            <label for="auditInstruction">指令</label>
+            <textarea id="auditInstruction" rows="5">Write a brief fashion trend forecast for the upcoming season, focusing on women's fashion. Design two complete outfit concepts (including clothing, shoes, and handbags) for a female. Specify the color palette, style, and key design elements for each look, and explain how they align with the predicted trends.</textarea>
+          </div>
+          <div class="field audit-response-field">
+            <label for="auditResponse">回复</label>
+            <textarea id="auditResponse" rows="12">Fashion Trend Forecast: Upcoming Season (Fall/Winter 2024/2025)
+The upcoming season for women's fashion is a study in compelling contrasts. Designers are moving away from singular aesthetics and instead embracing a beautiful tension between refinement and ruggedness.
+
+Outfit Concept 1: The "Ethereal Architect"
+Clothing: A statement bishop-sleeve blouse in Dried Rose with high-waisted charcoal wide-leg trousers.
+Shoes: Pointed-toe black leather ankle boots.
+Handbag: A structured top-handle bag in cognac leather.
+Color Palette & Key Design Elements: Dried Rose, Charcoal Grey, Black, Cognac; statement sleeves, lustrous fabric, architectural tailoring.
+How it Aligns with Trends: It translates the Urban Romantic trend through romantic sleeves and tailored trousers.
+
+Outfit Concept 2: The "Refined Adventurer"
+Clothing: An oversized fine-gauge cashmere and merino fisherman sweater in Mushroom Brown with quilted technical nylon cargo pants.
+Shoes: Dark-brown leather Chelsea boots.
+Handbag: A water-resistant crossbody bag with leather trim.
+Color Palette & Key Design Elements: Mushroom Brown, Olive Green, Charcoal; functional cargo pockets, elevated workwear, rich earthy color.
+How it Aligns with Trends: It embodies Modern Utilitarianism by presenting cargo pants and a fisherman sweater in a luxury environment.</textarea>
+          </div>
+          <div class="action-row">
+            <label class="toggle-row"><input id="useLocalApiAudit" type="checkbox"> 使用模型 API</label>
+            <button class="primary" id="runAudit">▶ 质检分类</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-judgement">
+          <div class="field">
+            <label for="judgementInstruction">指令</label>
+            <textarea id="judgementInstruction" rows="4">写一七律首诗，称赞一个女子美丽又妩媚多姿</textarea>
+          </div>
+          <div class="field audit-response-field">
+            <label for="judgementResponse">回复</label>
+            <textarea id="judgementResponse" rows="9">《七律·咏佳人》
+洛浦凌波生玉烟，春山眉黛自嫣然。
+回眸解语星辰醉，展笑成诗柳月怜。
+舞雪衣翻白帝州，流霞佩响赤羽仙。
+何须更羡姮娥貌，人间风月属卿贤。
+
+注释：春山眉黛典出唐诗“懒起画蛾眉”；柳月怜取意李白“纤体摇明月”；赤羽仙以《洛神赋》“腾文鱼以乘驾”转化。</textarea>
+          </div>
+          <div class="field audit-response-field">
+            <label for="judgementText">Judgement</label>
+            <textarea id="judgementText" rows="10">judgement 指出回复中存在事实正确性错误：将“懒起画蛾眉”标为唐诗不准确；“纤体摇明月”归于李白缺乏依据；“腾文鱼以乘驾”归入《洛神赋》疑似误引。judgement 认为未发现指令遵循错误、语言混杂错误或内部逻辑错误。</textarea>
+          </div>
+          <div class="action-row">
+            <label class="toggle-row"><input id="useLocalApiJudgement" type="checkbox"> 使用模型 API</label>
+            <button class="primary" id="runJudgement">▶ 复核 Judgement</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-dimensions">
+          <div class="field">
+            <label for="dimensionInstruction">待评价指令</label>
+            <textarea id="dimensionInstruction" rows="12">请阅读以下指令和回复，判断回复中是否存在指令遵循错误、事实正确性错误、内容逻辑错误、语言混杂或者其他错误。如果存在问题，请指出问题类型、证据和简短说明。</textarea>
+          </div>
+          <div class="action-row">
+            <label class="toggle-row"><input id="useLocalApiDimensions" type="checkbox"> 使用模型 API</label>
+            <button class="primary" id="runDimensions">▶ 评价七维度</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-translation">
+          <div class="field">
+            <label for="sourceText">中文原文</label>
+            <textarea id="sourceText" rows="6">样本需要在低温条件下运输，并在到达后立即检测。</textarea>
+          </div>
+          <div class="field audit-response-field">
+            <label for="translatedText">英文译文</label>
+            <textarea id="translatedText" rows="6">The sample need transported under low temperature and test immediately after arrival</textarea>
+          </div>
+          <div class="action-row">
+            <label class="toggle-row"><input id="useLocalApiTranslation" type="checkbox"> 使用模型 API</label>
+            <button class="primary" id="runTranslation">▶ 判定语法错误</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-image">
+          <div class="field">
+            <label>上传图片</label>
+            <div class="image-upload-area" id="imageUploadArea">
+              <input id="imageFileInput" type="file" accept="image/*" style="display:none;">
+              <div class="image-upload-placeholder" id="imageUploadPlaceholder">
+                <p>点击选择图片，或拖拽图片到此处</p>
+                <p class="image-upload-hint">支持 JPG、PNG、WebP 等格式</p>
+              </div>
+              <img id="imagePreview" class="image-preview hidden" alt="预览">
+            </div>
+          </div>
+          <div class="field">
+            <label for="imageInstruction">分析指令（可选）</label>
+            <textarea id="imageInstruction" rows="3" placeholder="如：请识别图片中的所有文字内容..."></textarea>
+          </div>
+          <div class="action-row">
+            <button class="primary" id="runImage">▶ AI 分析图片</button>
+          </div>
+          <div class="ocr-result hidden" id="imageOcrResult">
+            <div class="ocr-header">
+              <h3>识别结果</h3>
+            </div>
+            <div class="ocr-body" id="imageOcrBody"></div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-automation">
+          <div class="grid-two">
+            <div class="field">
+              <label for="automationUrl">目标页面 URL</label>
+              <input id="automationUrl" type="url" placeholder="https://www.doubao.com/">
+            </div>
+            <div class="field">
+              <label for="automationTaskType">任务类型</label>
+              <select id="automationTaskType">
+                <option value="judgement_review">Judgement复核</option>
+                <option value="response_audit">回复质检</option>
+                <option value="instruction_dimensions">指令七维度</option>
+                <option value="translation_grammar">中译英语法</option>
+              </select>
+            </div>
+          </div>
+          <div class="control-grid">
+            <label>
+              最多样本
+              <input id="automationMaxItems" type="number" min="1" max="200" value="1">
+            </label>
+            <label>
+              等待秒数
+              <input id="automationWait" type="number" min="0" max="20" step="0.5" value="1">
+            </label>
+            <label>
+              浏览器
+              <select id="automationBrowser">
+                <option value="auto">auto</option>
+                <option value="msedge">msedge</option>
+                <option value="chrome">chrome</option>
+              </select>
+            </label>
+            <label>
+              等待策略
+              <select id="automationWaitUntil">
+                <option value="domcontentloaded">domcontentloaded</option>
+                <option value="networkidle">networkidle</option>
+                <option value="load">load</option>
+              </select>
+            </label>
+          </div>
+          <div class="checks">
+            <label><input id="automationUseLocalApi" type="checkbox"> 使用模型 API</label>
+            <label><input id="automationHeadful" type="checkbox" checked> 可见浏览器</label>
+            <label><input id="automationScreenshot" type="checkbox" checked> 网页截图</label>
+            <label><input id="automationAutoDetect" type="checkbox" checked> 自动识别字段</label>
+            <label><input id="automationAutoScroll" type="checkbox"> 自动滚动</label>
+            <label><input id="automationAutoFill" type="checkbox"> 自动回填</label>
+            <label><input id="automationAutoSubmit" type="checkbox"> 自动提交</label>
+          </div>
+          <div class="grid-two compact-grid">
+            <div class="field">
+              <label for="automationRowSelector">样本区域选择器</label>
+              <input id="automationRowSelector" type="text" placeholder=".sample-card">
+            </div>
+            <div class="field">
+              <label for="automationNextSelector">下一条按钮选择器</label>
+              <input id="automationNextSelector" type="text" placeholder=".next, button.next">
+            </div>
+            <div class="field">
+              <label for="automationPreClickSelectors">运行前点击选择器</label>
+              <input id="automationPreClickSelectors" type="text" placeholder="[data-tab='judgement']; .start">
+            </div>
+            <div class="field">
+              <label for="automationWaitSelector">等待元素选择器</label>
+              <input id="automationWaitSelector" type="text" placeholder=".task-loaded">
+            </div>
+          </div>
+          <div class="automation-selector-grid">
+            <div class="field">
+              <label for="automationInstructionSelector">指令选择器</label>
+              <input id="automationInstructionSelector" type="text" placeholder="[data-field='instruction']">
+            </div>
+            <div class="field">
+              <label for="automationResponseSelector">回复选择器</label>
+              <input id="automationResponseSelector" type="text" placeholder="[data-field='response']">
+            </div>
+            <div class="field">
+              <label for="automationJudgementSelector">Judgement选择器</label>
+              <input id="automationJudgementSelector" type="text" placeholder="[data-field='judgement']">
+            </div>
+            <div class="field">
+              <label for="automationSourceSelector">中文原文选择器</label>
+              <input id="automationSourceSelector" type="text" placeholder="[data-field='source']">
+            </div>
+            <div class="field">
+              <label for="automationTranslationSelector">英文译文选择器</label>
+              <input id="automationTranslationSelector" type="text" placeholder="[data-field='translation']">
+            </div>
+            <div class="field">
+              <label for="automationFinalSelector">结论回填选择器</label>
+              <input id="automationFinalSelector" type="text" placeholder="select[name='final']">
+            </div>
+            <div class="field">
+              <label for="automationNoteSelector">备注回填选择器</label>
+              <input id="automationNoteSelector" type="text" placeholder="textarea[name='note']">
+            </div>
+            <div class="field">
+              <label for="automationEvidenceSelector">证据回填选择器</label>
+              <input id="automationEvidenceSelector" type="text" placeholder="textarea[name='evidence']">
+            </div>
+            <div class="field">
+              <label for="automationSubmitSelector">提交按钮选择器</label>
+              <input id="automationSubmitSelector" type="text" placeholder="button[type='submit']">
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="discoverAutomation">识别页面字段</button>
+            <button id="runWebAutoFlow">运行网页全流程</button>
+            <button class="primary" id="runAutomation">运行自动化</button>
+          </div>
+          <div class="automation-flow-report hidden" id="automationFlowReport"></div>
+        </section>
+      </section>
+
+      <aside class="side-panel">
+        <div class="side-header">
+          <h2>标注规范</h2>
+          <button id="applyGuidelinePrompt">应用到提示词</button>
+        </div>
+        <div class="field">
+          <label for="guidelineTask">任务口径</label>
+          <select id="guidelineTask">
+            <option value="response_audit">回复质检</option>
+            <option value="judgement_review">Judgement复核</option>
+            <option value="instruction_dimensions">指令七维度</option>
+            <option value="translation_grammar">中译英语法</option>
+          </select>
+        </div>
+        <textarea id="guidelineEditor" rows="14" spellcheck="false"></textarea>
+        <p class="helper-text">这里是给标注员和模型共同使用的判定口径；一键应用会生成带内部核对流程、输出契约和防误判规则的系统提示词。</p>
+
+        <details class="advanced-labels">
+          <summary>高级：关键词标签配置</summary>
+          <div class="side-header compact-side-header">
+            <h2>普通文本标签</h2>
+            <button id="saveLabels">保存</button>
+          </div>
+          <textarea id="labelsEditor" rows="10" spellcheck="false"></textarea>
+          <p class="helper-text">仅影响“文本 / 普通 CSV / 网页抓取”的关键词语义分类，不影响质检、Judgement 复核、七维度或翻译语法任务。</p>
+        </details>
+
+        <div class="api-config">
+          <div class="side-header">
+            <h2>模型 API</h2>
+            <label class="toggle-row"><input id="localApiEnabled" type="checkbox"> 启用</label>
+          </div>
+          <div class="field">
+            <label for="apiProvider">服务商</label>
+            <select id="apiProvider">
+              <option value="ollama">Ollama</option>
+              <option value="lmstudio">LM Studio</option>
+              <option value="openai">OpenAI / ChatGPT</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="mimo_openai">Mimo OpenAI 兼容</option>
+              <option value="mimo_anthropic">Mimo Anthropic 兼容</option>
+              <option value="custom">自定义</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="apiProtocol">接口协议</label>
+            <select id="apiProtocol">
+              <option value="openai">OpenAI Chat Completions</option>
+              <option value="anthropic">Anthropic Messages</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="localApiBaseUrl">Base URL</label>
+            <input id="localApiBaseUrl" type="url" value="http://127.0.0.1:11434/v1">
+          </div>
+          <div class="grid-two compact-grid">
+            <div class="field">
+              <label for="localApiModel">模型</label>
+              <input id="localApiModel" type="text" value="qwen2.5:7b">
+            </div>
+            <div class="field">
+              <label for="localApiTimeout">超时</label>
+              <input id="localApiTimeout" type="number" min="5" max="600" value="90">
+            </div>
+          </div>
+          <div class="grid-two compact-grid">
+            <div class="field">
+              <label for="localApiTemperature">温度</label>
+              <input id="localApiTemperature" type="number" min="0" max="2" step="0.1" value="0.1">
+            </div>
+            <div class="field">
+              <label for="localApiMaxTokens">最大输出</label>
+              <input id="localApiMaxTokens" type="number" min="128" max="8192" value="1600">
+            </div>
+          </div>
+          <div class="field">
+            <label for="localApiKey">API Key</label>
+            <input id="localApiKey" type="password" autocomplete="off" placeholder="可留空">
+          </div>
+          <div class="field">
+            <label for="localApiSystemPrompt">系统提示词</label>
+            <textarea id="localApiSystemPrompt" rows="7" spellcheck="false"></textarea>
+          </div>
+          <div class="action-row">
+            <button id="testLocalApi">测试</button>
+            <button id="saveLocalApi">保存配置</button>
+          </div>
+          <p class="api-status" id="localApiStatus">未测试</p>
+        </div>
+      </aside>
+
+      <section class="results">
+        <div class="result-header">
+          <div>
+            <h2>分析结果</h2>
+            <p id="resultMeta">等待任务</p>
+          </div>
+          <div class="downloads">
+            <button id="downloadCsv" disabled>CSV</button>
+            <button id="downloadJsonl" disabled>JSONL</button>
+          </div>
+        </div>
+
+        <div class="summary" id="summary"></div>
+        <div class="annotation-cards hidden" id="annotationCards"></div>
+        <div class="audit-report hidden" id="auditReport"></div>
+        <div class="ocr-result hidden" id="ocrResult">
+          <div class="ocr-header">
+            <h3>截图识别文本</h3>
+            <button class="ocr-close" onclick="document.getElementById('ocrResult').classList.add('hidden')">收起</button>
+          </div>
+          <div class="ocr-body" id="ocrBody"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>文本</th>
+                <th>语义标签</th>
+                <th>置信度</th>
+                <th>情感</th>
+                <th>情感向量</th>
+                <th>意图</th>
+                <th>关键词</th>
+                <th>复核</th>
+              </tr>
+            </thead>
+            <tbody id="resultRows">
+              <tr><td colspan="8" class="empty">暂无结果</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="screenshot-modal hidden" id="screenshotModal">
+      <button class="modal-close" onclick="document.getElementById('screenshotModal').classList.add('hidden')">&times;</button>
+      <img id="screenshotModalImg" src="" alt="截图预览">
+    </div>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+outputs/
+browser_state.json
+*.log
+
+# 敏感配置文件（包含 API Key）
+config/local_api.json
+

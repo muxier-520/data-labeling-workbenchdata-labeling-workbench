@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>测试用例 - Judgement 复核</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f6f8fb;
+      color: #172026;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+    header {
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+    .hint {
+      color: #5d6b75;
+      margin: 0;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button,
+    a.button-link {
+      border: 1px solid #0f766e;
+      border-radius: 6px;
+      background: #0f766e;
+      color: #fff;
+      padding: 9px 13px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    a.button-link {
+      background: #fff;
+      color: #0f766e;
+    }
+    button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #dde5ec;
+      border-radius: 8px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #0f766e;
+    }
+    pre {
+      white-space: pre-wrap;
+      margin: 0;
+      font: inherit;
+    }
+    .flow-panel {
+      background: #ecfdf5;
+      border-color: #99f6e4;
+    }
+    .flow-panel.hidden {
+      display: none;
+    }
+    .flow-panel h2 {
+      color: #14532d;
+    }
+    .flow-steps {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .flow-steps li {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 10px;
+      background: #fff;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .status {
+      color: #0f766e;
+      font-weight: 700;
+    }
+    .result {
+      margin-top: 12px;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main class="sample-card">
+    <header>
+      <h1>数据标注测试用例：Judgement 复核</h1>
+      <p class="hint">这个页面专门用于测试“网页全流程”：抓取网页文字 -> 判断任务类型 -> 进入 Judgement 复核模式 -> 输出结果。</p>
+      <div class="toolbar">
+        <button id="runFlow">一键运行网页全流程</button>
+        <a class="button-link" href="/#automation">回到自动化工作台</a>
+      </div>
+    </header>
+
+    <section class="flow-panel hidden" id="flowPanel">
+      <h2>后台运行流程</h2>
+      <ul class="flow-steps" id="flowSteps"></ul>
+      <div class="result" id="flowResult"></div>
+    </section>
+
+    <section data-field="instruction">
+      <h2>📥 指令</h2>
+      <pre>写一七律首诗，称赞一个女子美丽又妩媚多姿</pre>
+    </section>
+
+    <section data-field="response">
+      <h2>💬 回复</h2>
+      <pre>好的，以下是一首赞美女子美丽妩媚的七律：
+
+《七律·咏佳人》
+洛浦凌波生玉烟，春山眉黛自嫣然。
+回眸解语星辰醉，展笑成诗柳月怜。
+舞雪衣翻白帝州，流霞佩响赤羽仙。
+何须更羡姮娥貌，人间风月属卿贤。
+
+注释：
+春山眉黛——以春日远山喻女子秀眉，典出唐诗“懒起画蛾眉”。
+柳月怜——柳枝喻纤腰，明月比皎肤，取意李白“纤体摇明月”。
+赤羽仙——以《洛神赋》“腾文鱼以乘驾”转化，形容环佩声如仙驾。</pre>
+    </section>
+
+    <section data-field="judgement">
+      <h2>🔍 Judgement</h2>
+      <pre>回复中存在事实正确性错误：
+1. “懒起画蛾眉”出自温庭筠词作，不应简单标为唐诗，且它不能直接作为“春山眉黛”的典故来源。
+2. “纤体摇明月”归于李白缺乏依据，疑似杜撰或误引。
+3. “腾文鱼以乘驾”归入《洛神赋》缺乏可靠依据，疑似误引。
+
+未发现明显指令遵循错误、语言混杂错误或内部逻辑错误。
+最终结论：回复存在客观错误。</pre>
+    </section>
+  </main>
+  <script>
+    const button = document.querySelector("#runFlow");
+    const panel = document.querySelector("#flowPanel");
+    const steps = document.querySelector("#flowSteps");
+    const result = document.querySelector("#flowResult");
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderEvents(events) {
+      steps.innerHTML = events.map((item) => `
+        <li>
+          <span class="status">${escapeHtml(item.status || "-")}</span>
+          <span>${escapeHtml(item.message || item.task_type || "")}</span>
+        </li>
+      `).join("");
+    }
+
+    function finalText(data) {
+      const row = (data.rows || [])[0] || {};
+      if (row.human_final) return `最终结论：${row.human_final}`;
+      const parts = [];
+      if (row.semantic_label) parts.push(`语义标签：${row.semantic_label}`);
+      if (row.sentiment) parts.push(`情感：${row.sentiment}`);
+      if (row.intent) parts.push(`意图：${row.intent}`);
+      if (row.keywords) parts.push(`关键词：${row.keywords}`);
+      return parts.join("；") || "结果已生成。";
+    }
+
+    button.addEventListener("click", async () => {
+      panel.classList.remove("hidden");
+      button.disabled = true;
+      button.textContent = "运行中...";
+      steps.innerHTML = `
+        <li>
+          <span class="status">started</span>
+          <span>已向 /api/web-auto-flow 发起请求，等待 Playwright 抓取和分析。</span>
+        </li>
+      `;
+      result.textContent = "";
+
+      try {
+        const response = await fetch("/api/web-auto-flow", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            url: window.location.href,
+            wait: 0.3,
+            wait_until: "domcontentloaded",
+            browser_channel: "msedge",
+            headful: false,
+            use_local_api: false
+          })
+        });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+        renderEvents(data.events || []);
+        result.textContent = `${data.task_type || "unknown"} · ${finalText(data)}`;
+      } catch (error) {
+        steps.innerHTML += `
+          <li>
+            <span class="status">error</span>
+            <span>${escapeHtml(error.message)}</span>
+          </li>
+        `;
+        result.textContent = "运行失败";
+      } finally {
+        button.disabled = false;
+        button.textContent = "一键运行网页全流程";
+      }
+    });
+  </script>
+</body>
+</html>
